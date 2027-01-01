@@ -22,4 +22,4 @@ echo
 echo "セットアップ完了:"
 echo "  ./run.sh \"https://www.youtube.com/watch?v=...\""
 echo "初回実行時に BS-RoFormer / HTDemucs_ft / MuScriptor(medium) のウェイトが自動DLされます"
-echo "(MuScriptor は事前に `uvx hf auth login` + ライセンス承諾が必要です: https://huggingface.co/MuScriptor/muscriptor-medium )"
+echo '(MuScriptor は事前に uvx hf auth login + ライセンス承諾が必要です: https://huggingface.co/MuScriptor/muscriptor-medium )'
