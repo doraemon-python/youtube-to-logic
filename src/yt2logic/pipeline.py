@@ -10,7 +10,7 @@ from pathlib import Path
 from . import download as dl
 from .aaf_export import build_aaf
 from .separate import separate_mix
-from .transcribe import merge_missing_instruments, transcribe
+from .transcribe import merge_missing_instruments, remove_track, transcribe
 
 
 def slugify(title: str) -> str:
@@ -33,7 +33,7 @@ def _to_wav(src: Path, dst: Path) -> Path:
 
 
 def run(source: str, out_dir: Path | None = None, max_seconds: float | None = None,
-        open_logic: bool = False) -> Path:
+        open_logic: bool = False, no_vocal_midi: bool = False) -> Path:
     is_url = source.startswith(("http://", "https://"))
     title = dl.fetch_title(source).get("title", "track") if is_url else Path(source).stem
     slug = slugify(title)
@@ -62,9 +62,11 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
     if other_wav:
         stem_mid = transcribe(other_wav, audio_dir / "other_transcription.mid")
         merge_missing_instruments(mid_path, stem_mid)
+    if no_vocal_midi:
+        remove_track(mid_path, "voice")
 
     print(f"\n完了: {out_dir}\n  MIDI : {mid_path}\n  AAF  : {aaf_path}\n  ステム: {stems_dir}")
-    print("Logic: 新規プロジェクト > File > Import > AAF で .aaf を取り込み、.mid をドラッグ。")
+    print("DAW取り込み: audio/stems/*.wav と .mid をドラッグ (AAFはLogic Pro専用、GarageBandではwav+midのみ)。")
     if open_logic and shutil.which("open"):
         subprocess.run(["open", "-a", "Logic Pro", str(mid_path)], check=False)
     return out_dir

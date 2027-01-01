@@ -18,10 +18,12 @@ audio/mix.wav
 audio/stems/{vocals,drums,bass,other}.wav
 ```
 
-Logic Pro: 新規プロジェクト → `File > Import > AAF...` で `.aaf` → `.mid` をドラッグ。
-（`.logicx` ネイティブ形式は非公開のため生成できません。AAF+MIDI が Logic 公式の取込形式です。）
+DAWへの取り込み:
+- **Logic Pro**: 新規プロジェクト → `File > Import > AAF...` で `.aaf` → `.mid` をドラッグ
+- **GarageBand**: AAFには対応していないため、新規プロジェクトに `audio/stems/*.wav` と `.mid` をドラッグ
+（`.logicx` / `.band` ネイティブ形式は非公開のため生成できません。）
 
-オプション: `-o 出力先` / `--max-seconds N`（テスト用）/ `--open-logic`
+オプション: `-o 出力先` / `--max-seconds N`（テスト用）/ `--open-logic` / `--no-vocal-midi`（ボーカルをMIDI化せず音声ステムのみで使う）
 
 ## 処理内容（固定パイプライン・モデルの選択肢なし）
 
@@ -36,6 +38,6 @@ Logic Pro: 新規プロジェクト → `File > Import > AAF...` で `.aaf` → 
 
 ## 前提
 
-- `brew install ffmpeg yt-dlp uv`、Logic Pro
+- `brew install ffmpeg yt-dlp uv`、DAW（Logic Pro または GarageBand）
 - MuScriptor ウェイトは CC BY-NC 4.0（非商用）かつ HF ゲート制: https://huggingface.co/MuScriptor/muscriptor-medium で承諾後 `uvx hf auth login`
 - YouTube音源は権利のある範囲・個人的利用でどうぞ

@@ -64,6 +64,22 @@ def merge_missing_instruments(full_mid: Path, stem_mid: Path) -> list[str]:
     return added
 
 
+def remove_track(mid_path: Path, track_name: str = "voice") -> bool:
+    """Remove the named instrument track from a MIDI file (in-place).
+    Used to keep vocals as audio only (no vocal MIDI track)."""
+    import mido
+
+    mid = mido.MidiFile(str(mid_path))
+    before = len(mid.tracks)
+    mid.tracks = [tr for tr in mid.tracks
+                  if not any(m.type == "track_name" and m.name == track_name for m in tr)]
+    if len(mid.tracks) == before:
+        return False
+    mid.save(str(mid_path))
+    print(f"[midi] '{track_name}' トラックをMIDIから除外しました (音声ステムのみ使用)")
+    return True
+
+
 def _normalize_channels(midi_bytes: bytes) -> bytes:
     """Remap all melodic tracks to MIDI channel 1 (drums stay on channel 10).
 
