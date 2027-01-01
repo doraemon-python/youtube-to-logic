@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "yt2logic"
+version = "1.0.0"
+description = "YouTube URL -> source separation (BS-RoFormer + HTDemucs_ft) -> MIDI (MuScriptor) -> Logic Pro project (MIDI + AAF)"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+license = { text = "MIT" }
+dependencies = [
+    "audio-separator[cpu]>=0.28",  # BS-RoFormer / HTDemucs_ft (MPS on Apple Silicon)
+    "muscriptor>=0.4",             # full-mix multi-instrument transcription (MPS)
+    "pyaaf2>=1.4",                 # AAF(stem audio) for Logic import
+    "soundfile>=0.12",
+    "yt-dlp>=2024.1",
+]
+
+[project.scripts]
+yt2logic = "yt2logic.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/yt2logic"]

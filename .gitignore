@@ -1,0 +1,4 @@
+.venv/
+.yt2logic-models/
+__pycache__/
+*.egg-info/
