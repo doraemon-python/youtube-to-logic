@@ -10,7 +10,7 @@ from pathlib import Path
 from . import download as dl
 from .aaf_export import build_aaf
 from .separate import separate_mix
-from .transcribe import merge_missing_instruments, remove_track, transcribe
+from .transcribe import merge_missing_instruments, read_offset_s, remove_track, transcribe
 
 
 def slugify(title: str) -> str:
@@ -30,6 +30,25 @@ def _to_wav(src: Path, dst: Path) -> Path:
     if proc.returncode != 0:
         raise RuntimeError(f"ffmpeg 変換失敗: {proc.stderr[-1500:]}")
     return dst
+
+
+def _shift_head(path: Path, offset_s: float) -> None:
+    """Shift audio content by offset_s seconds (pad silence if positive,
+    trim head if negative), in place. Used to compensate MuScriptor's
+    bar-alignment delay so stems align with MIDI playback in DAWs that
+    ignore the bar_offset marker."""
+    if not offset_s:
+        return
+    import numpy as np
+    import soundfile as sf
+
+    data, sr = sf.read(str(path), always_2d=True, dtype="float32")
+    n = int(round(offset_s * sr))
+    if n > 0:
+        data = np.vstack([np.zeros((n, data.shape[1]), dtype="float32"), data])
+    elif n < 0:
+        data = data[-n:]
+    sf.write(str(path), data, sr, subtype="PCM_16")
 
 
 def run(source: str, out_dir: Path | None = None, max_seconds: float | None = None,
@@ -52,10 +71,7 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
     print("[2/4] 音源分離 ...", flush=True)
     stems = separate_mix(mix_wav, stems_dir, models_dir)
 
-    print("[3/4] Logic用AAF作成 ...", flush=True)
-    aaf_path = build_aaf(stems, slug, out_dir / f"{slug}.aaf")
-
-    print("[4/4] MIDI生成 (MuScriptor) ...", flush=True)
+    print("[3/4] MIDI生成 (MuScriptor) ...", flush=True)
     mid_path = transcribe(mix_wav, out_dir / f"{slug}.mid")
     # フルミックスでは潰れる楽器 (例: アコギ) を other ステム単体変換から追加抽出
     other_wav = stems.get("Other")
@@ -66,6 +82,18 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
     # (テンポマップはMuScriptorのものをそのまま使う: 小節線がダウンビートに乗り秒数も正確)
     if not with_vocal_midi:
         remove_track(mid_path, "voice")
+
+    # MuScriptorは小節線をダウンビートに合わせるためノートをoffset_s秒遅らせるが
+    # DAWはそのマーカーを無視する。音声側に同量のパディングをして同期を一致させる
+    offset_s = read_offset_s(mid_path)
+    if offset_s:
+        print(f"[同期] 音声ステム先頭に {offset_s:.4f}s の補正を適用 ...", flush=True)
+        _shift_head(mix_wav, offset_s)
+        for stem_path in stems.values():
+            _shift_head(stem_path, offset_s)
+
+    print("[4/4] Logic用AAF作成 ...", flush=True)
+    aaf_path = build_aaf(stems, slug, out_dir / f"{slug}.aaf")
 
     print(f"\n完了: {out_dir}\n  MIDI : {mid_path}\n  AAF  : {aaf_path}\n  ステム: {stems_dir}")
     print("DAW取り込み: audio/stems/*.wav と .mid をドラッグ (AAFはLogic Pro専用、GarageBandではwav+midのみ)。")

@@ -33,6 +33,25 @@ _MERGE_EXCLUDE = {"drums", "electric bass"}  # leakage-prone / always well detec
 _MIN_NEW_TRACK_NOTES = 20
 
 
+def read_offset_s(mid_path: Path) -> float:
+    """Bar-alignment delay (seconds) recorded by MuScriptor in the
+    `muscriptor:bar_offset=` marker: the playback-time position of the
+    original audio's 0 s. DAWs ignore this custom marker, so MIDI notes
+    play this many seconds late against the audio stems unless the
+    stems are head-padded by the same amount (see pipeline)."""
+    import mido
+
+    mid = mido.MidiFile(str(mid_path))
+    for tr in mid.tracks:
+        for m in tr:
+            if m.type == "marker" and (m.text or "").startswith("muscriptor:bar_offset="):
+                try:
+                    return float(m.text.split("=", 1)[1])
+                except ValueError:
+                    return 0.0
+    return 0.0
+
+
 def merge_missing_instruments(full_mid: Path, stem_mid: Path) -> list[str]:
     """Add instrument tracks found in the stem transcription but missing
     from the full-mix transcription (e.g. acoustic guitar that the full
@@ -48,6 +67,8 @@ def merge_missing_instruments(full_mid: Path, stem_mid: Path) -> list[str]:
     full_names = {m.name for tr in full.tracks for m in tr if m.type == "track_name"}
     full_map = _tempo_map(full)
     stem_map = _tempo_map(stem)
+    full_offset = read_offset_s(full_mid)
+    stem_offset = read_offset_s(stem_mid)
     added = []
     for tr in stem.tracks:
         names = [m.name for m in tr if m.type == "track_name"]
@@ -57,15 +78,16 @@ def merge_missing_instruments(full_mid: Path, stem_mid: Path) -> list[str]:
         n_notes = sum(1 for m in tr if m.type == "note_on" and m.velocity > 0)
         if name in full_names or name in _MERGE_EXCLUDE or n_notes < _MIN_NEW_TRACK_NOTES:
             continue
-        # ステム側ファイルのテンポ基準で書かれたtickを、秒数を経て本ファイルのtickへ再変換する
+        # ステム側tick→(ステムの再生秒数)→音声秒数→(フル再生秒数)→フル側tick へ変換する
+        # (各ファイルのbar_offset分だけ再生位置と音声位置がずれるため、両方の補正を入れる)
         new_tr = mido.MidiTrack()
         abs_tick = last_new = 0
         for m in tr:
             abs_tick += m.time
             if m.type in ("set_tempo", "end_of_track"):
                 continue
-            sec = _tick_to_sec(abs_tick, stem_map, stem.ticks_per_beat)
-            new_tick = _sec_to_tick(sec, full_map, full.ticks_per_beat)
+            audio_sec = _tick_to_sec(abs_tick, stem_map, stem.ticks_per_beat) - stem_offset
+            new_tick = _sec_to_tick(audio_sec + full_offset, full_map, full.ticks_per_beat)
             new_tr.append(m.copy(time=max(0, new_tick - last_new)))
             last_new = new_tick
         new_tr.append(mido.MetaMessage("end_of_track", time=0))

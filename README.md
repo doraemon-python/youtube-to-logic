@@ -29,8 +29,8 @@ DAWへの取り込み:
 
 1. **取得** — yt-dlp でベストオーディオ → 44.1kHz WAV
 2. **分離** — `audio-separator`（MPS）: BS-RoFormer で Vocals/Instrumental、続いて HTDemucs_ft で Instrumental から Drums/Bass/Other
-3. **AAF** — pyaaf2 でステムを埋め込んだ CompositionMob タイムラインを出力
-4. **MIDI** — MuScriptor (medium, MPS) が原曲から楽器別MIDI＋ドラムを生成（テンポマップは演奏に追従し小節線がダウンビートに乗る）。さらに `other` ステム単体も変換し、フルミックスで潰れた楽器（例: アコースティックギター）を秒数基準でリタイムして追加抽出する。ボーカルトラックは既定で除外する（`--with-vocal-midi` で出力）
+3. **MIDI** — MuScriptor (medium, MPS) が原曲から楽器別MIDI＋ドラムを生成（テンポマップは演奏に追従し小節線がダウンビートに乗る）。さらに `other` ステム単体も変換し、フルミックスで潰れた楽器（例: アコースティックギター）を秒数基準でリタイムして追加抽出する。ボーカルトラックは既定で除外する（`--with-vocal-midi` で出力）。MuScriptorが小節合わせでノートに加える遅延（`bar_offset`）はDAWが無視するため、ステム音声の先頭に同量のパディングをして同期させる
+4. **AAF** — pyaaf2 で（パディング済み）ステムを埋め込んだ CompositionMob タイムラインを出力
 
 ### モデル選定の根拠
 - 分離: BS-RoFormer Viperx-1297 は公開2ステムで最高クラス（ボーカル SDR 12.98）。公開ウェイトの RoFormer は2ステム止まりのため、Drums/Bass/Other は公開4ステム最強クラスの HTDemucs_ft で分離。
