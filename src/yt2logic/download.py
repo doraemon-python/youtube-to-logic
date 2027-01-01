@@ -22,7 +22,7 @@ def _yt_dlp() -> str:
 
 def fetch_title(url: str) -> dict:
     """Return yt-dlp info dict (title/uploader/duration) without downloading."""
-    cmd = [_yt_dlp(), "--no-playlist", "-j", url]
+    cmd = [_yt_dlp(), "--remote-components", "ejs:github", "--no-playlist", "-j", url]
     out = subprocess.run(cmd, capture_output=True, text=True)
     if out.returncode != 0:
         raise RuntimeError(f"yt-dlp metadata failed:\n{out.stderr.strip()[-2000:]}")
@@ -37,7 +37,7 @@ def download(url: str, out_wav: Path, max_seconds: float | None = None) -> Path:
     out_wav.parent.mkdir(parents=True, exist_ok=True)
     raw_template = str(out_wav.with_suffix("")) + ".raw.%(ext)s"
     cmd = [
-        _yt_dlp(), "--no-playlist",
+        _yt_dlp(), "--remote-components", "ejs:github", "--no-playlist",
         "-f", "bestaudio[ext=m4a]/bestaudio/best",
         "-o", raw_template, url,
     ]
