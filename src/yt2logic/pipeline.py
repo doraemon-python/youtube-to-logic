@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import os
 import re
 import shutil
 import subprocess
@@ -57,9 +56,8 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
     is_url = source.startswith(("http://", "https://"))
     title = dl.fetch_title(source).get("title", "track") if is_url else Path(source).stem
     slug = slugify(title)
-    # 既定の出力先はリポジトリ外 (YT2LOGIC_OUTPUT_DIR で変更可)。-o 指定が最優先
-    base = Path(os.environ.get("YT2LOGIC_OUTPUT_DIR", Path.home() / "yt2logic-outputs"))
-    out_dir = out_dir or (base / slug)
+    # 既定の出力先はリポジトリ内 outputs/<slug> (.gitignore済み)。-o 指定が最優先
+    out_dir = out_dir or (Path(__file__).resolve().parents[2] / "outputs" / slug)
     audio_dir, stems_dir = out_dir / "audio", out_dir / "audio" / "stems"
     models_dir = out_dir.parent / ".yt2logic-models"
     audio_dir.mkdir(parents=True, exist_ok=True)

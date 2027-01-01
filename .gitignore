@@ -1,5 +1,6 @@
 .venv/
 .yt2logic-models/
+outputs/
 __pycache__/
 *.egg-info/
 # 生成成果物 (タイトル名フォルダ内: .mid/.aaf と audio/ 配下のwav)
