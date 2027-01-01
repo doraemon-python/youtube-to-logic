@@ -20,7 +20,7 @@ audio/stems/{vocals,drums,bass,other}.wav
 
 DAWへの取り込み:
 - **Logic Pro**: 新規プロジェクト → `File > Import > AAF...` で `.aaf` → `.mid` をドラッグ
-- **GarageBand**: AAFには対応していないため、新規プロジェクトに `audio/stems/*.wav` と `.mid` をドラッグ
+- **GarageBand**: AAFには対応していないため、新規プロジェクトに `audio/stems/*.wav` と `.mid` をドラッグ。wavは**全ステムを同時に選択して**ドラッグし、開始位置を1小節目先頭（1.1.1）に合わせること（1つずつ落とすとドロップ位置にスナップしてずれる。ファイル自体は原曲とサンプル単位で同期している）。ずれた場合はリージョン下部のエディタで開始位置を `1 1 1` に設定する
 （`.logicx` / `.band` ネイティブ形式は非公開のため生成できません。）
 
 オプション: `-o 出力先` / `--max-seconds N`（テスト用）/ `--open-logic` / `--no-vocal-midi`（ボーカルをMIDI化せず音声ステムのみで使う）
