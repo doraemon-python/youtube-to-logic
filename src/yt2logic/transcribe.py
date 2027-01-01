@@ -64,6 +64,27 @@ def merge_missing_instruments(full_mid: Path, stem_mid: Path) -> list[str]:
     return added
 
 
+def replace_track(full_mid: Path, stem_mid: Path, track_name: str = "voice") -> bool:
+    """Replace the named track in full_mid with the same-named track from
+    stem_mid (used for vocals: the isolated vocal stem transcribes far
+    more completely than the full mix, which misses quiet verses)."""
+    import mido
+
+    full = mido.MidiFile(str(full_mid))
+    stem = mido.MidiFile(str(stem_mid))
+    stem_track = next((tr for tr in stem.tracks
+                       if any(m.type == "track_name" and m.name == track_name for m in tr)), None)
+    if stem_track is None:
+        return False
+    full.tracks = [tr for tr in full.tracks
+                   if not any(m.type == "track_name" and m.name == track_name for m in tr)]
+    full.tracks.append(stem_track)
+    full.save(str(full_mid))
+    n = sum(1 for m in stem_track if m.type == "note_on" and m.velocity > 0)
+    print(f"[midi] '{track_name}' トラックをステム変換結果で置き換えました ({n} notes)")
+    return True
+
+
 def remove_track(mid_path: Path, track_name: str = "voice") -> bool:
     """Remove the named instrument track from a MIDI file (in-place).
     Used to keep vocals as audio only (no vocal MIDI track)."""

@@ -10,7 +10,7 @@ from pathlib import Path
 from . import download as dl
 from .aaf_export import build_aaf
 from .separate import separate_mix
-from .transcribe import merge_missing_instruments, remove_track, transcribe
+from .transcribe import merge_missing_instruments, remove_track, replace_track, transcribe
 
 
 def slugify(title: str) -> str:
@@ -62,6 +62,11 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
     if other_wav:
         stem_mid = transcribe(other_wav, audio_dir / "other_transcription.mid")
         merge_missing_instruments(mid_path, stem_mid)
+    # ボーカルはフルミックス変換だと静かなフレーズを取りこぼすため、ステム単体変換で置き換える
+    vocals_wav = stems.get("Vocals")
+    if vocals_wav:
+        vocals_mid = transcribe(vocals_wav, audio_dir / "vocals_transcription.mid")
+        replace_track(mid_path, vocals_mid, "voice")
     if no_vocal_midi:
         remove_track(mid_path, "voice")
 
