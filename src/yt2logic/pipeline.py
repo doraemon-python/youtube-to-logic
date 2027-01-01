@@ -10,7 +10,7 @@ from pathlib import Path
 from . import download as dl
 from .aaf_export import build_aaf
 from .separate import separate_mix
-from .transcribe import merge_missing_instruments, remove_track, replace_track, transcribe
+from .transcribe import merge_missing_instruments, remove_track, transcribe
 
 
 def slugify(title: str) -> str:
@@ -33,7 +33,7 @@ def _to_wav(src: Path, dst: Path) -> Path:
 
 
 def run(source: str, out_dir: Path | None = None, max_seconds: float | None = None,
-        open_logic: bool = False, no_vocal_midi: bool = False) -> Path:
+        open_logic: bool = False, with_vocal_midi: bool = False) -> Path:
     is_url = source.startswith(("http://", "https://"))
     title = dl.fetch_title(source).get("title", "track") if is_url else Path(source).stem
     slug = slugify(title)
@@ -62,12 +62,9 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
     if other_wav:
         stem_mid = transcribe(other_wav, audio_dir / "other_transcription.mid")
         merge_missing_instruments(mid_path, stem_mid)
-    # ボーカルはフルミックス変換だと静かなフレーズを取りこぼすため、ステム単体変換で置き換える
-    vocals_wav = stems.get("Vocals")
-    if vocals_wav:
-        vocals_mid = transcribe(vocals_wav, audio_dir / "vocals_transcription.mid")
-        replace_track(mid_path, vocals_mid, "voice")
-    if no_vocal_midi:
+    # ボーカルMIDIは既定では生成しない (音声ステムで使う)。--with-vocal-midi 指定時のみ残す
+    # (各transcribe()出力は一定テンポ化済み、マージ時は秒数でリタイムする)
+    if not with_vocal_midi:
         remove_track(mid_path, "voice")
 
     print(f"\n完了: {out_dir}\n  MIDI : {mid_path}\n  AAF  : {aaf_path}\n  ステム: {stems_dir}")

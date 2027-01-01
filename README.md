@@ -23,14 +23,14 @@ DAWへの取り込み:
 - **GarageBand**: AAFには対応していないため、新規プロジェクトに `audio/stems/*.wav` と `.mid` をドラッグ。wavは**全ステムを同時に選択して**ドラッグし、開始位置を1小節目先頭（1.1.1）に合わせること（1つずつ落とすとドロップ位置にスナップしてずれる。ファイル自体は原曲とサンプル単位で同期している）。ずれた場合はリージョン下部のエディタで開始位置を `1 1 1` に設定する
 （`.logicx` / `.band` ネイティブ形式は非公開のため生成できません。）
 
-オプション: `-o 出力先` / `--max-seconds N`（テスト用）/ `--open-logic` / `--no-vocal-midi`（ボーカルをMIDI化せず音声ステムのみで使う）
+オプション: `-o 出力先` / `--max-seconds N`（テスト用）/ `--open-logic` / `--with-vocal-midi`（ボーカルもMIDIトラックとして出力。既定ではボーカルは音声ステムのみ）
 
 ## 処理内容（固定パイプライン・モデルの選択肢なし）
 
 1. **取得** — yt-dlp でベストオーディオ → 44.1kHz WAV
 2. **分離** — `audio-separator`（MPS）: BS-RoFormer で Vocals/Instrumental、続いて HTDemucs_ft で Instrumental から Drums/Bass/Other
 3. **AAF** — pyaaf2 でステムを埋め込んだ CompositionMob タイムラインを出力
-4. **MIDI** — MuScriptor (medium, MPS) が原曲から楽器別MIDI＋ドラム＋テンポ検出。さらに `other` ステム単体も変換し、フルミックスで潰れた楽器（例: アコースティックギター）を追加抽出する
+4. **MIDI** — MuScriptor (medium, MPS) が原曲から楽器別MIDI＋ドラムを生成。さらに `other` ステム単体も変換し、フルミックスで潰れた楽器（例: アコースティックギター）を追加抽出する。出力時に可変テンポマップを一定テンポへ変換し（ノートの秒数位置は保持）、ボーカルトラックは既定で除外する（`--with-vocal-midi` で出力）
 
 ### モデル選定の根拠
 - 分離: BS-RoFormer Viperx-1297 は公開2ステムで最高クラス（ボーカル SDR 12.98）。公開ウェイトの RoFormer は2ステム止まりのため、Drums/Bass/Other は公開4ステム最強クラスの HTDemucs_ft で分離。
