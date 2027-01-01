@@ -25,8 +25,7 @@ def transcribe(mix_wav: Path, out_mid: Path, model_size: str = "medium") -> Path
             f"https://huggingface.co/MuScriptor/muscriptor-{model_size} のライセンス承諾が済んでいるか確認してください: {e}"
         ) from e
     out_mid.parent.mkdir(parents=True, exist_ok=True)
-    flattened, _bpm = _flatten_tempo_bytes(_normalize_channels(midi_bytes))
-    out_mid.write_bytes(flattened)
+    out_mid.write_bytes(_normalize_channels(midi_bytes))
     return out_mid
 
 
@@ -124,55 +123,6 @@ def _sec_to_tick(sec: float, tempos: list[tuple[int, int]], tpb: int) -> int:
         acc_sec += seg_sec
         prev_tick, tempo = seg_end_tick, us
     return int(round(prev_tick + (sec - acc_sec) / mido.tick2second(1, tpb, tempo)))
-
-
-def flatten_tempo(mid_path: Path) -> float:
-    """Rewrite the MIDI at a single constant tempo, preserving every
-    note's absolute position in seconds. Returns the BPM used."""
-    data, bpm = _flatten_tempo_bytes(Path(mid_path).read_bytes())
-    Path(mid_path).write_bytes(data)
-    print(f"[midi] テンポを一定化しました: {bpm:.1f} BPM (ノート位置は秒数基準で保持)")
-    return bpm
-
-
-def _flatten_tempo_bytes(midi_bytes: bytes) -> tuple[bytes, float]:
-    """Constant-tempo rewrite of a MIDI byte string at its
-    duration-weighted average BPM. Returns (new_bytes, bpm)."""
-    import io
-
-    import mido
-
-    mid = mido.MidiFile(file=io.BytesIO(midi_bytes))
-    tpb = mid.ticks_per_beat
-    tempos = _tempo_map(mid)
-
-    total_ticks = max((sum(m.time for m in tr) for tr in mid.tracks), default=0)
-    total_sec = _tick_to_sec(total_ticks, tempos, tpb)
-    bpm = (total_ticks / tpb) / total_sec * 60 if total_sec > 0 else 120.0
-    new_tempo = int(round(60_000_000 / bpm))
-    sec_per_tick = mido.tick2second(1, tpb, new_tempo)
-
-    new_mid = mido.MidiFile(type=1, ticks_per_beat=tpb)
-    for idx, tr in enumerate(mid.tracks):
-        new_tr = mido.MidiTrack()
-        if idx == 0:
-            sig = next((m for m in tr if m.type == "time_signature"), None)
-            if sig is not None:
-                new_tr.append(sig.copy(time=0))
-            new_tr.append(mido.MetaMessage("set_tempo", tempo=new_tempo, time=0))
-        t = last_new = 0
-        for m in tr:
-            t += m.time
-            if m.type in ("set_tempo", "time_signature", "end_of_track"):
-                continue
-            new_tick = int(round(_tick_to_sec(t, tempos, tpb) / sec_per_tick))
-            new_tr.append(m.copy(time=max(0, new_tick - last_new)))
-            last_new = new_tick
-        new_tr.append(mido.MetaMessage("end_of_track", time=0))
-        new_mid.tracks.append(new_tr)
-    buf = io.BytesIO()
-    new_mid.save(file=buf)
-    return buf.getvalue(), bpm
 
 
 def remove_track(mid_path: Path, track_name: str = "voice") -> bool:

@@ -63,7 +63,7 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
         stem_mid = transcribe(other_wav, audio_dir / "other_transcription.mid")
         merge_missing_instruments(mid_path, stem_mid)
     # ボーカルMIDIは既定では生成しない (音声ステムで使う)。--with-vocal-midi 指定時のみ残す
-    # (各transcribe()出力は一定テンポ化済み、マージ時は秒数でリタイムする)
+    # (テンポマップはMuScriptorのものをそのまま使う: 小節線がダウンビートに乗り秒数も正確)
     if not with_vocal_midi:
         remove_track(mid_path, "voice")
 
