@@ -9,7 +9,7 @@ YouTube URL を渡すと、音源分離・MIDI生成・Logic Pro用プロジェ�
 ./run.sh "https://www.youtube.com/watch?v=XXXXXXXXXXX"
 ```
 
-出力（曲名フォルダ内）:
+出力（既定では `~/yt2logic-outputs/<曲名>/`。`YT2LOGIC_OUTPUT_DIR` 環境変数または `-o` で変更可）:
 
 ```
 <Title>.mid    楽器別マルチトラックMIDI（MuScriptor、テンポマップ付き）
