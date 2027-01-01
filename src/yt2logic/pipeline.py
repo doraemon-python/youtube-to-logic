@@ -10,7 +10,7 @@ from pathlib import Path
 from . import download as dl
 from .aaf_export import build_aaf
 from .separate import separate_mix
-from .transcribe import transcribe
+from .transcribe import merge_missing_instruments, transcribe
 
 
 def slugify(title: str) -> str:
@@ -57,6 +57,11 @@ def run(source: str, out_dir: Path | None = None, max_seconds: float | None = No
 
     print("[4/4] MIDI生成 (MuScriptor) ...", flush=True)
     mid_path = transcribe(mix_wav, out_dir / f"{slug}.mid")
+    # フルミックスでは潰れる楽器 (例: アコギ) を other ステム単体変換から追加抽出
+    other_wav = stems.get("Other")
+    if other_wav:
+        stem_mid = transcribe(other_wav, audio_dir / "other_transcription.mid")
+        merge_missing_instruments(mid_path, stem_mid)
 
     print(f"\n完了: {out_dir}\n  MIDI : {mid_path}\n  AAF  : {aaf_path}\n  ステム: {stems_dir}")
     print("Logic: 新規プロジェクト > File > Import > AAF で .aaf を取り込み、.mid をドラッグ。")

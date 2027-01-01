@@ -29,6 +29,41 @@ def transcribe(mix_wav: Path, out_mid: Path, model_size: str = "medium") -> Path
     return out_mid
 
 
+_MERGE_EXCLUDE = {"drums", "electric bass"}  # leakage-prone / always well detected in full mix
+_MIN_NEW_TRACK_NOTES = 20
+
+
+def merge_missing_instruments(full_mid: Path, stem_mid: Path) -> list[str]:
+    """Add instrument tracks found in the stem transcription but missing
+    from the full-mix transcription (e.g. acoustic guitar that the full
+    mix merged into 'distorted electric guitar').
+
+    In-place on full_mid; returns names of added tracks. Drums/bass are
+    never added (stem leakage), and tiny tracks (<20 notes) are ignored.
+    """
+    import mido
+
+    full = mido.MidiFile(str(full_mid))
+    stem = mido.MidiFile(str(stem_mid))
+    full_names = {m.name for tr in full.tracks for m in tr if m.type == "track_name"}
+    added = []
+    for tr in stem.tracks:
+        names = [m.name for m in tr if m.type == "track_name"]
+        if not names:
+            continue
+        name = names[0]
+        n_notes = sum(1 for m in tr if m.type == "note_on" and m.velocity > 0)
+        if name in full_names or name in _MERGE_EXCLUDE or n_notes < _MIN_NEW_TRACK_NOTES:
+            continue
+        full.tracks.append(tr)
+        full_names.add(name)
+        added.append(f"{name} ({n_notes} notes)")
+    if added:
+        full.save(str(full_mid))
+        print(f"[midi] ステム変換から追加抽出: {', '.join(added)}")
+    return added
+
+
 def _normalize_channels(midi_bytes: bytes) -> bytes:
     """Remap all melodic tracks to MIDI channel 1 (drums stay on channel 10).
 
