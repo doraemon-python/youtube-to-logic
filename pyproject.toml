@@ -12,6 +12,7 @@ license = { text = "MIT" }
 dependencies = [
     "audio-separator[cpu]>=0.28",  # BS-RoFormer / HTDemucs_ft (MPS on Apple Silicon)
     "muscriptor>=0.4",             # full-mix multi-instrument transcription (MPS)
+    "mido>=1.3",                   # MIDI channel normalization (Logic import robustness)
     "pyaaf2>=1.4",                 # AAF(stem audio) for Logic import
     "soundfile>=0.12",
     "yt-dlp>=2024.1",

@@ -25,5 +25,29 @@ def transcribe(mix_wav: Path, out_mid: Path, model_size: str = "medium") -> Path
             f"https://huggingface.co/MuScriptor/muscriptor-{model_size} のライセンス承諾が済んでいるか確認してください: {e}"
         ) from e
     out_mid.parent.mkdir(parents=True, exist_ok=True)
-    out_mid.write_bytes(midi_bytes)
+    out_mid.write_bytes(_normalize_channels(midi_bytes))
     return out_mid
+
+
+def _normalize_channels(midi_bytes: bytes) -> bytes:
+    """Remap all melodic tracks to MIDI channel 1 (drums stay on channel 10).
+
+    MuScriptor assigns a distinct channel per instrument; some DAWs
+    (incl. Logic on import) only trigger the loaded instrument for
+    channel-1 notes on melodic tracks, leaving others silent.
+    """
+    import io
+
+    import mido
+
+    mid = mido.MidiFile(file=io.BytesIO(midi_bytes))
+    for track in mid.tracks:
+        is_drum = any(getattr(m, "channel", None) == 9 for m in track)
+        if is_drum:
+            continue
+        for msg in track:
+            if hasattr(msg, "channel"):
+                msg.channel = 0
+    buf = io.BytesIO()
+    mid.save(file=buf)
+    return buf.getvalue()
